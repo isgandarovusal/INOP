@@ -8,10 +8,10 @@ test('Generic Audit scope and trusted department provenance', async t => withAud
   await Snapshot.createIndexes();
   const records = {};
   for (const owner of ['own', 'department', 'assigned', 'peer', 'foreign']) {
-    records[owner] = await h.audit(owner);
+    records[owner] = await h.audit(owner, 'standard', { status: 'in-progress' });
     await Snapshot.create({ auditId: records[owner]._id, auditorId: String(h.actors[owner]._id), departmentId: h.actors[owner].departmentId });
   }
-  const legacy = await h.audit('foreign', 'safety', { departmentId: 'dep_A', departmentSnapshot: 'dep_A', departmentSnapshotVersion: 1 });
+  const legacy = await h.audit('foreign', 'safety', { departmentId: 'dep_A', departmentSnapshot: 'dep_A', departmentSnapshotVersion: 1, status: 'in-progress' });
   const assignment = await h.assign('assigned', records.foreign);
   const expected = {
     admin: Object.values(records).concat(legacy), own: [records.own],
@@ -58,7 +58,7 @@ test('Generic Audit scope and trusted department provenance', async t => withAud
     const retained=await h.models.Audit.findById(audit._id).lean();assert.ok(retained.archivedAt);assert.equal(retained.archivedBy,String(h.actors.assigned._id));assert.equal((await h.request('assigned','GET',`/audits/${audit.id}`)).status,404);
   });
   for (const status of ['assigned', 'accepted', 'started', 'completed']) await t.test(`${status}: assigned detail/update/delete remain permitted`, async () => {
-    const audit = await h.audit('foreign'); await h.assign('assigned', audit, status);
+    const audit = await h.audit('foreign', 'standard', { status: 'in-progress' }); await h.assign('assigned', audit, status);
     assert.equal((await h.request('assigned', 'GET', `/audits/${audit.id}`)).status, 200);
     assert.equal((await h.request('assigned', 'PUT', `/audits/${audit.id}`, { comments: status })).status, 200);
     assert.equal((await h.request('assigned', 'DELETE', `/audits/${audit.id}`)).status, 200);

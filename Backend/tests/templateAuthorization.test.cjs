@@ -58,7 +58,7 @@ test('Template and linked source scopes fail closed without trusted provenance',
     assert.equal((await h.request('admin', 'POST', '/audit-source-documents', {})).status, 400); // Missing file, not an authorization denial.
     assert.equal((await h.request('admin', 'DELETE', `/audit-source-documents/${source.id}`)).status, 200);
   });
-  const audit = await h.audit('own');
+  const audit = await h.audit('own', 'standard', { status: 'in-progress' });
   for (const actor of ['own', 'department', 'assigned']) await t.test(`${actor}: template reference cannot bypass read scope via Execution create`, async () => {
     if (actor === 'assigned') await h.assign('assigned', audit);
     if (actor === 'department') {
@@ -70,7 +70,7 @@ test('Template and linked source scopes fail closed without trusted provenance',
   });
   await t.test('global template read permits authorized Execution use; unknown/malformed references are 404/400', async () => {
     const response = await h.request('admin', 'POST', '/audit-execution', { auditId: audit.id, checklistId: String(foreign._id) });
-    assert.equal(response.status,201);assert.equal(response.data.data.checklistId,undefined,'Idempotent create does not retrofit a template onto existing history');const fresh=await h.audit('own');const linked=await h.request('admin','POST','/audit-execution',{auditId:fresh.id,checklistId:String(foreign._id)});assert.equal(linked.status,201);assert.equal(linked.data.data.checklistId,String(foreign._id));
+    assert.equal(response.status,201);assert.equal(response.data.data.checklistId,undefined,'Idempotent create does not retrofit a template onto existing history');const fresh=await h.audit('own','standard',{status:'in-progress'});const linked=await h.request('admin','POST','/audit-execution',{auditId:fresh.id,checklistId:String(foreign._id)});assert.equal(linked.status,201);assert.equal(linked.data.data.checklistId,String(foreign._id));
     assert.equal((await h.request('admin', 'POST', '/audit-execution', { auditId: audit.id, checklistId: String(new h.mongoose.Types.ObjectId()) })).status, 404);
     assert.equal((await h.request('admin', 'POST', '/audit-execution', { auditId: audit.id, checklistId: 'invalid' })).status, 400);
   });

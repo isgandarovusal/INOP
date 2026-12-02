@@ -34,7 +34,7 @@ test('Mounted actions enforce parent isolation, server provenance, review and fi
  assert.equal((await h.request('admin','PATCH',`/audit-findings/${finding._id}/status`,{status:'closed'})).status,409);
  assert.equal((await h.request('auditor','PUT',`/audit-actions/${action._id}/status`,{status:'completed'})).status,200);
  assert.equal((await h.request('auditor','PUT',`/audit-actions/${action._id}/status`,{status:'verified'})).status,403);
- const verified=await h.request('admin','PUT',`/audit-actions/${action._id}/status`,{status:'verified',verifiedBy:'forged'});assert.equal(verified.status,200);assert.equal(verified.data.data.verifiedBy,String(h.actors.admin._id));
+ const forgedVerification=await h.request('admin','PUT',`/audit-actions/${action._id}/status`,{status:'verified',verifiedBy:'forged'});assert.equal(forgedVerification.status,400);const unchanged=await require('../models/auditAction.model').findById(action._id).lean();assert.equal(unchanged.status,'completed');assert.equal(unchanged.verifiedBy,undefined);const verified=await h.request('admin','PUT',`/audit-actions/${action._id}/status`,{status:'verified'});assert.equal(verified.status,200);assert.equal(verified.data.data.verifiedBy,String(h.actors.admin._id));
  assert.equal((await h.request('admin','PATCH',`/audit-findings/${finding._id}/status`,{status:'closed'})).status,200);
  assert.equal((await h.request('auditor','GET',`/audit-actions/audit/${other.id}`)).status,403);
  assert.equal((await h.request('admin','POST','/audit-actions',{auditId:other.id,title:'Bad link',findingId:String(finding._id)})).status,400);

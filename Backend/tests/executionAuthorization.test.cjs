@@ -11,13 +11,13 @@ test('Execution integration uses the real parent audit for every scope and opera
   const audits = {}, executions = {};
   const template=(await h.request('admin','POST','/audit-templates',{organizationId:'gfc',brandId:'kfc',brandName:'KFC',auditType:'service',name:'Synthetic scope contract',sections:[{id:'s',title:'Synthetic',questions:[{id:'q1',label:'Synthetic',answerType:'yes-no-na'}]}]})).data;
   const published=await h.request('admin','POST',`/audit-templates/${template.id}/publish`,{});assert.equal(published.status,200);const revision=published.data.data;
-  const makeParent=async owner=>{const audit=await h.audit(owner,'service',{templateId:template.id,templateRevisionId:revision._id,templateSnapshot:revision.content});await Snapshot.create({auditId:audit._id,auditorId:audit.auditorId,departmentId:h.actors[owner].departmentId});await require('../models/auditContext.model').create({_id:audit._id,organizationId:'gfc',brandId:'kfc',direction:'service',restaurantId:audit.restaurantId,templateRevisionId:revision._id,actorId:audit.auditorId});return audit;};
+  const makeParent=async owner=>{const audit=await h.audit(owner,'service',{templateId:template.id,templateRevisionId:revision._id,templateSnapshot:revision.content,status:'in-progress'});await Snapshot.create({auditId:audit._id,auditorId:audit.auditorId,departmentId:h.actors[owner].departmentId});await require('../models/auditContext.model').create({_id:audit._id,organizationId:'gfc',brandId:'kfc',direction:'service',restaurantId:audit.restaurantId,templateRevisionId:revision._id,actorId:audit.auditorId});return audit;};
 
   for (const actor of ['own', 'department', 'assigned', 'peer', 'foreign']) {
     audits[actor] = await makeParent(actor);
     executions[actor] = await h.models.Execution.create({ auditId: audits[actor]._id, templateRevisionId:revision._id,templateSnapshot:revision.content,createdBy: String(h.actors.foreign._id), answers: [{ questionId: 'q1', answer: 'initial', score: 0 }] });
   }
-  const legacy = await h.audit('foreign', 'standard', { departmentId: 'dep_A' });
+  const legacy = await h.audit('foreign', 'standard', { departmentId: 'dep_A', status: 'in-progress' });
   executions.legacy = await h.models.Execution.create({ auditId: legacy._id });
   const assignment = await h.assign('assigned', audits.foreign);
   const expected = { admin: Object.keys(executions), own: ['own'], department: ['own', 'department', 'assigned', 'peer'], assigned: ['assigned', 'foreign'] };
